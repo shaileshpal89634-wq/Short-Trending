@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.remixtrending.app",
+    "sha256_cert_fingerprints": [
+      "14:6D:E9:7D:0F:52:AB:FC:0E:97:5B:CD:00:23:7A:4A:2A:49:D7:E4:13:B9:0C:6D:1A:56:A8:1A:59:E7:F2:77"
+    ]
+  }
+}]

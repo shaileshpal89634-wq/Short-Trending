@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "users": {
+      "title": "User",
+      "description": "Registered app user profiles",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "creator", "admin"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "username"]
+    },
+    "creators": {
+      "title": "Creator",
+      "description": "Verified content creators with monetization channels",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string" },
+        "userId": { "type": "string" },
+        "handle": { "type": "string" },
+        "name": { "type": "string" },
+        "isMonetized": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended", "under_review"] },
+        "earningsSuspended": { "type": "boolean" }
+      },
+      "required": ["creatorId", "userId", "handle"]
+    },
+    "videos": {
+      "title": "Video",
+      "description": "Short trending video items",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "caption": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "viewsCount": { "type": "number" },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "sharesCount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["videoId", "creatorId"]
+    },
+    "wallets": {
+      "title": "Wallet",
+      "description": "Creator Coin and INR balance ledger",
+      "type": "object",
+      "properties": {
+        "walletId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "availableCoins": { "type": "number" },
+        "pendingCoins": { "type": "number" },
+        "lifetimeCoins": { "type": "number" },
+        "totalWithdrawnCoins": { "type": "number" },
+        "todayCoins": { "type": "number" },
+        "thisWeekCoins": { "type": "number" },
+        "thisMonthCoins": { "type": "number" },
+        "totalViews": { "type": "number" },
+        "totalLikes": { "type": "number" },
+        "totalComments": { "type": "number" },
+        "totalShares": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["walletId", "creatorId", "availableCoins"]
+    },
+    "wallet_transactions": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger entries for Coin awards, debits, reversals, and withdrawals",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "activityType": { "type": "string", "enum": ["VIEW", "LIKE", "COMMENT", "SHARE", "WITHDRAWAL", "REVERSAL", "ADMIN_ADJUSTMENT"] },
+        "validActivityCount": { "type": "number" },
+        "coinsEarned": { "type": "number" },
+        "rupeeValue": { "type": "number" },
+        "rewardRate": { "type": "string" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "PENDING", "PENDING_REVIEW", "REVERSED", "COMPLETED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["transactionId", "creatorId", "activityType", "coinsEarned", "status"]
+    },
+    "reward_settings": {
+      "title": "RewardSettings",
+      "description": "Global configurable creator reward rates and conversion parameters",
+      "type": "object",
+      "properties": {
+        "viewsUnit": { "type": "number" },
+        "viewsCoins": { "type": "number" },
+        "likesUnit": { "type": "number" },
+        "likesCoins": { "type": "number" },
+        "commentsUnit": { "type": "number" },
+        "commentsCoins": { "type": "number" },
+        "sharesUnit": { "type": "number" },
+        "sharesCoins": { "type": "number" },
+        "coinsPerRupee": { "type": "number" },
+        "minWithdrawalCoins": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "withdrawals": {
+      "title": "Withdrawal",
+      "description": "Creator withdrawal payout requests",
+      "type": "object",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "coins": { "type": "number" },
+        "amountInr": { "type": "number" },
+        "method": { "type": "string", "enum": ["UPI", "Bank Account"] },
+        "payTo": { "type": "string" },
+        "bankDetails": { "type": "object" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSING", "PAID", "FAILED", "REJECTED"] },
+        "rejectionReason": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "processedAt": { "type": "string" }
+      },
+      "required": ["withdrawalId", "creatorId", "coins", "amountInr", "status"]
+    },
+    "fraud_events": {
+      "title": "FraudEvent",
+      "description": "Detected suspicious bot or spam engagement incidents",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "activityType": { "type": "string" },
+        "reason": { "type": "string" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "RESOLVED_VALID", "RESOLVED_FRAUD_REVERSED"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["eventId", "creatorId", "reason", "status"]
+    },
+    "admin_actions": {
+      "title": "AdminAction",
+      "description": "Audit trail of administrator actions",
+      "type": "object",
+      "properties": {
+        "actionId": { "type": "string" },
+        "adminUser": { "type": "string" },
+        "actionType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["actionId", "actionType", "timestamp"]
+    }
+  }
+}

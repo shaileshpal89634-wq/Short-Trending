@@ -1,0 +1,11 @@
+{
+  "name": "Remix Remix Trending",
+  "description": "Short video creation and discovery platform with rich video editing tools, creator rewards, trending feeds, and social interactions.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

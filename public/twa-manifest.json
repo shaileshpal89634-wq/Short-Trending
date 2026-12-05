@@ -1,0 +1,54 @@
+{
+  "packageId": "com.remixtrending.app",
+  "host": "ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app",
+  "name": "Trending Shorts - Short Video & Series App",
+  "launcherName": "Trending",
+  "display": "standalone",
+  "themeColor": "#ff167f",
+  "themeColorDark": "#07030e",
+  "navigationColor": "#07030e",
+  "navigationColorDark": "#07030e",
+  "navigationDividerColor": "#1e0f36",
+  "navigationDividerColorDark": "#1e0f36",
+  "backgroundColor": "#07030e",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "appVersionCode": 350,
+  "appVersionName": "3.5.0",
+  "minSdkVersion": 21,
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "orientation": "portrait",
+  "shortcuts": [
+    {
+      "name": "Trending Videos",
+      "short_name": "Trending",
+      "url": "/",
+      "chosenIconUrl": "https://ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Create Reel",
+      "short_name": "Create",
+      "url": "/#upload",
+      "chosenIconUrl": "https://ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-7fsua5vivwczoxqio5ffj4-376602051940.asia-southeast1.run.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  }
+}
