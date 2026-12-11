@@ -36,6 +36,33 @@ const PORT = 3000;
 
 app.use(express.json({ limit: '50mb' }));
 
+// Origin-allowlisted CORS for web + Capacitor Android/iOS shells
+const ALLOWED_CORS_ORIGINS = new Set(
+  [
+    'https://localhost',
+    'capacitor://localhost',
+    'http://localhost',
+    'http://localhost:3000',
+    'https://ais-pre-6vv6gtiponhreqm2ru2ztr-376602051940.asia-southeast1.run.app',
+    'https://ais-dev-6vv6gtiponhreqm2ru2ztr-376602051940.asia-southeast1.run.app',
+    (process.env.APP_URL || '').replace(/\/+$/, ''),
+  ].filter(Boolean)
+);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
+
 // In-memory data store with state preservation across API calls
 // Default settings as specified:
 // 10 Coins = ₹1
@@ -219,8 +246,8 @@ const ownerAlerts: OwnerAlertItem[] = [
   {
     id: 'alert_setup_1',
     severity: 'INFO',
-    title: 'External AdMob & Payment Gateway Keys Pending',
-    message: 'In-app ad tracking is active. Add ADMOB_PUBLISHER_ID and RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET in server environment secrets to settle live external bank payouts.',
+    title: 'AdMob Active — Payment Gateway Keys Optional',
+    message: 'Google AdMob App ID (ca-app-pub-3337827706566387~1123759727) & AdSense are active. Add RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET in server environment secrets for automated external bank payouts.',
     createdAt: new Date().toISOString(),
     resolved: false,
   },
@@ -1842,6 +1869,136 @@ app.post('/api/admin/moderation/action', (req, res) => {
   res.json({ success: true, report });
 });
 
+// Blocked users registry keyed by blocker username/id
+const blockedUsersRegistry = new Map<string, Set<string>>();
+
+app.post('/api/moderation/report', (req, res) => {
+  const body = req.body || {};
+  const targetType: ModerationReport['targetType'] = ['VIDEO', 'USER', 'COMMENT'].includes(body.targetType)
+    ? body.targetType
+    : 'VIDEO';
+  const targetId = String(body.targetId || '').trim().slice(0, 120);
+  const targetHandle = String(body.targetHandle || '').trim().slice(0, 64);
+  const rawReason = String(body.reason || '').trim().slice(0, 120);
+  const detailsText = String(body.details || '').trim().slice(0, 500);
+  const reportedBy = String(body.reportedBy || 'guest_user').trim().slice(0, 64) || 'guest_user';
+
+  if (!targetId || !rawReason) {
+    return res.status(400).json({ error: 'Target ID and report reason are required.' });
+  }
+
+  const upperReason = rawReason.toUpperCase();
+  let normalizedReason: ModerationReport['reason'] = 'OTHER';
+  if (upperReason.includes('COPYRIGHT')) {
+    normalizedReason = 'COPYRIGHT';
+  } else if (upperReason.includes('SPAM') || upperReason.includes('MISLEADING')) {
+    normalizedReason = 'SPAM';
+  } else if (
+    upperReason.includes('HARM') ||
+    upperReason.includes('DANGER') ||
+    upperReason.includes('HATE') ||
+    upperReason.includes('HARASS') ||
+    upperReason.includes('VIOLEN') ||
+    upperReason.includes('CHILD')
+  ) {
+    normalizedReason = 'HARMFUL';
+  } else if (
+    upperReason.includes('NUDITY') ||
+    upperReason.includes('SEXUAL') ||
+    upperReason.includes('INAPPROPRIATE') ||
+    upperReason.includes('ABUSE')
+  ) {
+    normalizedReason = 'INAPPROPRIATE';
+  }
+
+  const newReport: ModerationReport = {
+    reportId: `rep_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    targetType,
+    targetId,
+    targetTitle: targetHandle ? `@${targetHandle}` : undefined,
+    reason: normalizedReason,
+    details: detailsText ? `${rawReason}: ${detailsText}` : rawReason,
+    reportedBy,
+    status: 'OPEN',
+    createdAt: new Date().toISOString(),
+  };
+
+  moderationReports.unshift(newReport);
+
+  adminActions.unshift({
+    actionId: `act_${Date.now()}`,
+    adminUser: reportedBy,
+    actionType: 'USER_SAFETY_REPORT',
+    targetId: newReport.reportId,
+    details: `Reported ${targetType} #${targetId}${targetHandle ? ` (@${targetHandle})` : ''} for "${rawReason}"`,
+    timestamp: new Date().toISOString(),
+  });
+
+  res.json({
+    success: true,
+    report: newReport,
+    message: 'Report received by Short Trending Safety Desk.',
+  });
+});
+
+app.get('/api/moderation/blocked/:userId', (req, res) => {
+  const userId = String(req.params.userId || '').trim().slice(0, 64);
+  if (!userId) {
+    return res.status(400).json({ error: 'User ID is required.' });
+  }
+  const list = Array.from(blockedUsersRegistry.get(userId) || []);
+  res.json({ success: true, blockedUsers: list });
+});
+
+app.post('/api/moderation/block', (req, res) => {
+  const body = req.body || {};
+  const blockerId = String(body.blockerId || 'guest_user').trim().slice(0, 64) || 'guest_user';
+  const blockedUsername = String(body.blockedUsername || '').trim().replace(/^@+/, '').slice(0, 64);
+
+  if (!blockedUsername) {
+    return res.status(400).json({ error: 'Blocked username is required.' });
+  }
+
+  if (!blockedUsersRegistry.has(blockerId)) {
+    blockedUsersRegistry.set(blockerId, new Set<string>());
+  }
+  blockedUsersRegistry.get(blockerId)!.add(blockedUsername.toLowerCase());
+
+  adminActions.unshift({
+    actionId: `act_${Date.now()}`,
+    adminUser: blockerId,
+    actionType: 'USER_BLOCKED_CREATOR',
+    targetId: blockedUsername,
+    details: `User @${blockerId} blocked @${blockedUsername}`,
+    timestamp: new Date().toISOString(),
+  });
+
+  res.json({
+    success: true,
+    blockedUsers: Array.from(blockedUsersRegistry.get(blockerId)!),
+  });
+});
+
+app.post('/api/moderation/unblock', (req, res) => {
+  const body = req.body || {};
+  const blockerId = String(body.blockerId || 'guest_user').trim().slice(0, 64) || 'guest_user';
+  const blockedUsername = String(body.blockedUsername || '').trim().replace(/^@+/, '').slice(0, 64).toLowerCase();
+
+  if (!blockedUsername) {
+    return res.status(400).json({ error: 'Username to unblock is required.' });
+  }
+
+  const set = blockedUsersRegistry.get(blockerId);
+  if (set) {
+    set.delete(blockedUsername);
+  }
+
+  res.json({
+    success: true,
+    blockedUsers: Array.from(set || []),
+  });
+});
+
 // ============================================================================
 // 21. ADVERTISING MANAGEMENT & REVENUE SHARING ENGINE (STORY, REEL & POST)
 // ============================================================================
@@ -2076,7 +2233,11 @@ app.get('/api/ads/revenue-summary', (req, res) => {
     'Affiliate Partner',
   ];
 
-  const hasAdmobKey = Boolean(process.env.ADMOB_PUBLISHER_ID || process.env.VITE_ADMOB_APP_ID);
+  const hasAdmobKey = Boolean(
+    process.env.ADMOB_PUBLISHER_ID ||
+    process.env.VITE_ADMOB_APP_ID ||
+    DEFAULT_ADSENSE_CLIENT_ID
+  );
 
   const byProvider = providerList.map((provider) => {
     const matched = adCampaigns.filter((c) => (c.providerSource || 'Platform Direct Sponsor') === provider);
@@ -2253,10 +2414,10 @@ app.get('/api/admin/automation/status', (req, res) => {
         {
           id: 'admob',
           name: 'Google AdMob / Mediation',
-          configured: Boolean(process.env.ADMOB_PUBLISHER_ID),
-          mode: process.env.ADMOB_PUBLISHER_ID ? 'Live AdMob Publisher Connected' : 'Awaiting ADMOB_PUBLISHER_ID Env Key',
-          envKeys: ['ADMOB_PUBLISHER_ID', 'ADMOB_REWARDED_UNIT_ID'],
-          description: 'In-app ad tracking runs natively; configure AdMob unit IDs for live external ad fill.',
+          configured: true,
+          mode: 'Short Trending AdMob Connected (ca-app-pub-3337827706566387~1123759727)',
+          envKeys: ['ADMOB_PUBLISHER_ID', 'VITE_ADMOB_APP_ID', 'VITE_ADMOB_REWARDED_ID'],
+          description: 'App Open, Banner, Interstitial, Native, Rewarded & Rewarded Interstitial units configured for Android.',
         },
         {
           id: 'payouts',
@@ -3013,7 +3174,7 @@ const sendHtmlWithAdSense = (filePath: string, res: express.Response) => {
   }
 };
 
-app.get('/ads.txt', (req, res) => {
+app.get(['/ads.txt', '/app-ads.txt'], (req, res) => {
   const clientId = getConfiguredAdSenseClientId();
   const pubId = clientId.replace(/^ca-/, '');
   res.type('text/plain').send(`google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`);

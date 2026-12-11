@@ -24,6 +24,7 @@ interface ReelsFeedProps {
   onView?: (post: PostItem, durationSec: number) => void;
   onOpenAdAction?: (details: AdActionDetails) => void;
   onOpenFullScreen?: (post: PostItem) => void;
+  onReportOrBlock?: (post: PostItem) => void;
   t: TranslationStrings;
 }
 
@@ -45,6 +46,7 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
   onView,
   onOpenAdAction,
   onOpenFullScreen,
+  onReportOrBlock,
   t,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -320,6 +322,7 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
                 onSelectTag={onSelectTag}
                 onSelectSound={onSelectSound}
                 onOpenAdAction={onOpenAdAction}
+                onReportOrBlock={onReportOrBlock}
               />
             </div>
           ))}

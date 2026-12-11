@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Short Trending</string>
+    <string name="title_activity_main">Short Trending</string>
+    <string name="package_name">com.remixtrending.app</string>
+    <string name="custom_url_scheme">com.remixtrending.app</string>
+    <string name="admob_app_id">ca-app-pub-3337827706566387~1123759727</string>
+    <string name="admob_app_open_id">ca-app-pub-3337827706566387/7072597119</string>
+    <string name="admob_banner_id">ca-app-pub-3337827706566387/5101039892</string>
+    <string name="admob_interstitial_id">ca-app-pub-3337827706566387/5338723948</string>
+    <string name="admob_native_id">ca-app-pub-3337827706566387/4105146280</string>
+    <string name="admob_rewarded_id">ca-app-pub-3337827706566387/2844422541</string>
+    <string name="admob_rewarded_interstitial_id">ca-app-pub-3337827706566387/6222549875</string>
+</resources>

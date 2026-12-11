@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "Trending Shorts - Short Video & Series App",
-  "short_name": "Trending",
+  "name": "Short Trending",
+  "short_name": "ShortTrend",
   "version": "3.5.0",
-  "description": "Watch, remix, and share viral short videos, 50-60 episode Short Series, and earn creator rewards.",
+  "description": "Watch, remix, and share viral short videos, 50-60 episode Short Series, and earn creator rewards on Short Trending.",
   "dir": "ltr",
   "lang": "en-IN",
   "start_url": "/",

@@ -59,17 +59,17 @@ export const Header: React.FC<HeaderProps> = ({
   const usageMins = Math.floor(usageSeconds / 60);
 
   return (
-    <header className="sticky top-0 z-30 h-16 w-full max-w-lg mx-auto bg-[#0d0718]/90 backdrop-blur-xl border-b border-purple-900/30 px-3 sm:px-4 flex items-center justify-between transition-colors">
+    <header className="sticky top-0 z-30 min-h-16 pt-[env(safe-area-inset-top)] w-full max-w-lg mx-auto bg-[#0d0718]/90 backdrop-blur-xl border-b border-purple-900/30 px-2.5 sm:px-4 flex items-center justify-between gap-2 transition-colors">
       {/* Brand Logo */}
       <div
-        className="cursor-pointer transition-transform active:scale-95"
+        className="cursor-pointer transition-transform active:scale-95 shrink-0"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       >
         <TrendingLogo size="sm" showText={true} />
       </div>
 
       {/* Action shortcuts */}
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
         {/* Time Bonus Pill / Live Usage Timer */}
         <button
           onClick={onOpenRewards}

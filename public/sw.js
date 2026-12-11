@@ -1,5 +1,5 @@
-// Remix Trending PWA Service Worker (Online Auto-Update v3.5.1)
-const CACHE_NAME = 'trending-pwa-v3.5.1';
+// Short Trending PWA Service Worker (Online Auto-Update v3.5.2)
+const CACHE_NAME = 'trending-pwa-v3.5.2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -45,8 +45,15 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests, extension requests, or api calls
-  if (request.method !== 'GET' || url.protocol.startsWith('chrome-extension') || url.pathname.startsWith('/api')) {
+  // Skip non-GET requests, extension requests, API calls, and Vite dev modules
+  if (
+    request.method !== 'GET' ||
+    url.protocol.startsWith('chrome-extension') ||
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
     return;
   }
 

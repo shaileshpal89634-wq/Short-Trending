@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { PostItem } from '../types';
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Music, Check, Plus, Bookmark, Download, Repeat, Sparkles, Film, ExternalLink, Sliders, Maximize2 } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Music, Check, Plus, Bookmark, Download, Repeat, Sparkles, Film, ExternalLink, Sliders, Maximize2, Flag } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AdActionDetails } from './AdActionModal';
 import { audioPreviewEngine } from '../utils/audioPreview';
@@ -23,6 +23,7 @@ interface VideoCardProps {
   onSelectTag?: (tag: string) => void;
   onSelectSound?: (soundTitle: string) => void;
   onOpenAdAction?: (details: AdActionDetails) => void;
+  onReportOrBlock?: (post: PostItem) => void;
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -41,6 +42,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onSelectTag,
   onSelectSound,
   onOpenAdAction,
+  onReportOrBlock,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const bgAudioRef = useRef<HTMLAudioElement>(null);
@@ -569,6 +571,23 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             >
               {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-white" />}
             </button>
+
+            {onReportOrBlock && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReportOrBlock(post);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                className="w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-zinc-200 hover:bg-rose-600/80 hover:border-rose-400 hover:text-white active:scale-90 transition-all cursor-pointer"
+                aria-label="Report or Block Creator"
+                title="Report Video or Block User"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            )}
 
             {/* Compact Dual-Audio Volume Control Popover */}
             {showAudioControls && (

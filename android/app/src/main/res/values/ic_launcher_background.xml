@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#07030e</color>
+    <color name="colorPrimary">#ff167f</color>
+    <color name="colorPrimaryDark">#07030e</color>
+    <color name="colorAccent">#7a35ff</color>
+</resources>

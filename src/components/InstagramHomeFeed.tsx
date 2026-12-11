@@ -32,6 +32,7 @@ interface InstagramHomeFeedProps {
   onOpenSeriesHub?: () => void;
   onOpenBulkSeriesUpload?: () => void;
   onOpenFullScreen?: (post: PostItem) => void;
+  onReportOrBlock?: (post: PostItem) => void;
   t: TranslationStrings;
 }
 
@@ -60,6 +61,7 @@ export const InstagramHomeFeed: React.FC<InstagramHomeFeedProps> = ({
   onOpenSeriesHub,
   onOpenBulkSeriesUpload,
   onOpenFullScreen,
+  onReportOrBlock,
   t,
 }) => {
   // Default to 'reels' for TikTok / Vigo Video vertical experience; users can switch to 'feed' anytime
@@ -158,6 +160,7 @@ export const InstagramHomeFeed: React.FC<InstagramHomeFeedProps> = ({
           onView={onView}
           onOpenAdAction={onOpenAdAction}
           onOpenFullScreen={onOpenFullScreen}
+          onReportOrBlock={onReportOrBlock}
           t={t}
         />
       ) : (
@@ -250,6 +253,7 @@ export const InstagramHomeFeed: React.FC<InstagramHomeFeedProps> = ({
                   onToast={onToast}
                   onOpenAdAction={onOpenAdAction}
                   onOpenFullScreen={onOpenFullScreen}
+                  onReportOrBlock={onReportOrBlock}
                 />
               ))}
             </div>

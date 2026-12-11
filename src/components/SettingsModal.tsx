@@ -160,6 +160,8 @@ interface SettingsModalProps {
   onLogout: () => void;
   onOpenAuth: () => void;
   onToast: (msg: string, type?: 'success' | 'error' | 'info' | 'coin') => void;
+  blockedUsers?: string[];
+  onUnblockUser?: (username: string) => void;
 }
 
 type SettingCategory =
@@ -189,6 +191,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onLogout,
   onOpenAuth,
   onToast,
+  blockedUsers = [],
+  onUnblockUser,
 }) => {
   const [activeCategory, setActiveCategory] = useState<SettingCategory>('overview');
   const [searchQuery, setSearchQuery] = useState('');
@@ -225,6 +229,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     localStorage.setItem('trending_short_user_settings', JSON.stringify(settings));
   }, [settings]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleBackClose = (ev: Event) => {
+      ev.preventDefault();
+      if (activeCategory !== 'overview') {
+        setActiveCategory('overview');
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('shorttrending:close-overlay', handleBackClose);
+    return () => window.removeEventListener('shorttrending:close-overlay', handleBackClose);
+  }, [isOpen, activeCategory, onClose]);
 
   if (!isOpen) return null;
 
@@ -417,7 +435,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-xl">⚙️</span>
                 <h2 className="text-base sm:text-lg font-black tracking-tight bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent">
-                  Trending Short — Settings
+                  Short Trending — Settings
                 </h2>
               </div>
               <p className="text-[11px] text-zinc-400">
@@ -1263,6 +1281,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Send className="w-3.5 h-3.5" /> Submit Safety Report
                 </button>
               </form>
+
+              {/* Blocked Accounts Management */}
+              <div className="p-3 rounded-xl bg-[#1a0a33] border border-purple-900/40 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white block">
+                    Blocked Creators ({blockedUsers.length})
+                  </span>
+                  <span className="text-[10px] text-zinc-400">ब्लॉक किए गए अकाउंट</span>
+                </div>
+                {blockedUsers.length === 0 ? (
+                  <p className="text-[11px] text-zinc-400">
+                    No blocked accounts. You can block any creator from the flag/menu button on any video.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {blockedUsers.map((blockedHandle) => (
+                      <div
+                        key={blockedHandle}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#240d42] border border-purple-800/50"
+                      >
+                        <span className="text-xs font-bold text-rose-200">@{blockedHandle}</span>
+                        {onUnblockUser && (
+                          <button
+                            type="button"
+                            onClick={() => onUnblockUser(blockedHandle)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold cursor-pointer"
+                          >
+                            Unblock
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Google Play Data Safety Summary */}
+              <div className="p-3 rounded-xl bg-[#1a0a33] border border-emerald-500/30 space-y-1.5">
+                <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" /> User Data Safety &amp; Privacy Summary
+                </span>
+                <p className="text-[11px] text-zinc-300 leading-relaxed">
+                  All user data is encrypted in transit (HTTPS/TLS). Videos, audio, and profile details are never sold to third parties. You can request full account &amp; data deletion anytime under Account Settings or at{' '}
+                  <a href="/privacy" target="_blank" rel="noreferrer" className="text-pink-400 underline">
+                    Privacy Policy
+                  </a>.
+                </p>
+              </div>
             </div>
           )}
 
@@ -1530,9 +1596,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className="text-xs font-black text-purple-300 hover:text-white transition-colors cursor-pointer select-none"
                   title="App Build Version"
                 >
-                  Trending Short v2.8.4 Pro
+                  Short Trending v3.5.0 Pro
                 </button>
-                <p className="text-[10px] text-zinc-500">Official Build 2026.09 • Made for Indian & Global Creators</p>
+                <p className="text-[10px] text-zinc-500">Android Play Store &amp; PWA Ready • Made for Indian &amp; Global Creators</p>
                 {versionTapCount > 0 && versionTapCount < 5 && (
                   <p className="text-[10px] text-amber-400 animate-pulse">
                     Tap {5 - versionTapCount} more times for Admin Passcode Login

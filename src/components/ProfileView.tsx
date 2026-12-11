@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { UserProfile, PostItem, MusicTrack } from '../types';
-import { User, Edit3, Settings, Coins, Eye, Heart, Bookmark, Grid, LogOut, Check, Sparkles, Shield, Bell, HelpCircle, Globe, ChevronRight, Mail, Download, Store, Share2, Star, Camera, Image as ImageIcon, Trash2, X, Plus, Upload, Music, Play, Square, Clock, Mic } from 'lucide-react';
+import { User, Edit3, Settings, Coins, Eye, Heart, Bookmark, Grid, LogOut, Check, Sparkles, Shield, Bell, HelpCircle, Globe, ChevronRight, Mail, Download, Share2, Camera, Image as ImageIcon, Trash2, X, Plus, Upload, Music, Play, Square, Clock, Mic } from 'lucide-react';
 import { TranslationStrings } from '../i18n/translations';
 import { LANGUAGES } from '../i18n/languages';
 import { SettingsModal } from './SettingsModal';
@@ -17,10 +17,7 @@ interface ProfileViewProps {
   onOpenLanguageSelector: () => void;
   onUpdateProfile: (updated: Partial<UserProfile>) => void;
   onOpenRewards: () => void;
-  onOpenAppDownload?: () => void;
   onOpenShareAppDownload?: () => void;
-  onOpenPlayStoreOpinion?: () => void;
-  onOpenPlayConsole?: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
   onSelectPost: (post: PostItem) => void;
@@ -33,6 +30,8 @@ interface ProfileViewProps {
   onOpenStoryViewer?: (groupIndex: number) => void;
   onOpenApnaMusicStudio?: (initialTab?: 'library' | 'upload' | 'record') => void;
   onSelectMusicTrackForReel?: (track: MusicTrack) => void;
+  blockedUsers?: string[];
+  onUnblockUser?: (username: string) => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -46,10 +45,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onUpdateProfile,
   onOpenRewards,
   onOpenCompetitions,
-  onOpenAppDownload,
   onOpenShareAppDownload,
-  onOpenPlayStoreOpinion,
-  onOpenPlayConsole,
   onOpenAuth,
   onLogout,
   onSelectPost,
@@ -61,6 +57,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenStoryViewer,
   onOpenApnaMusicStudio,
   onSelectMusicTrackForReel,
+  blockedUsers = [],
+  onUnblockUser,
 }) => {
   const [activeTab, setActiveTab] = useState<'posts' | 'saved' | 'liked' | 'music'>('posts');
   const [apnaMusicTracks, setApnaMusicTracks] = useState<MusicTrack[]>([]);
@@ -68,6 +66,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showPhotoSheet, setShowPhotoSheet] = useState(false);
+
+  useEffect(() => {
+    const handleOverlayClose = (ev: Event) => {
+      if (ev.defaultPrevented) return;
+      if (showPhotoSheet) {
+        ev.preventDefault();
+        setShowPhotoSheet(false);
+      } else if (showEditModal) {
+        ev.preventDefault();
+        setShowEditModal(false);
+      }
+    };
+    window.addEventListener('shorttrending:close-overlay', handleOverlayClose);
+    return () => window.removeEventListener('shorttrending:close-overlay', handleOverlayClose);
+  }, [showPhotoSheet, showEditModal]);
 
   // Sync Apna Music Tracks
   useEffect(() => {
@@ -479,55 +492,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Play Store & Google Website Public Hub */}
-      {(onOpenPlayStoreOpinion || onOpenAppDownload || onOpenPlayConsole) && (
-        <div className="p-4 rounded-2xl bg-[#140b26] border border-emerald-500/35 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                <Globe className="w-4 h-4 text-emerald-400" />
-                <span>Play Store &amp; Google Website Public Hub</span>
-              </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
-                Play Console publishing, public opinions, and Android/Web app download
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {onOpenPlayConsole && (
-              <button
-                type="button"
-                onClick={onOpenPlayConsole}
-                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Store className="w-3.5 h-3.5" />
-                <span>Play Console</span>
-              </button>
-            )}
-            {onOpenPlayStoreOpinion && (
-              <button
-                type="button"
-                onClick={onOpenPlayStoreOpinion}
-                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#22113e] hover:bg-[#2d1752] border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>Opinions</span>
-              </button>
-            )}
-            {onOpenAppDownload && (
-              <button
-                type="button"
-                onClick={onOpenAppDownload}
-                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#22113e] hover:bg-[#2d1752] border border-purple-700/50 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-pink-400" />
-                <span>Get App</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Content Tabs */}
       <div className="flex border-b border-purple-900/40">
         {[
@@ -917,6 +881,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onLogout={onLogout}
         onOpenAuth={onOpenAuth}
         onToast={onToast}
+        blockedUsers={blockedUsers}
+        onUnblockUser={onUnblockUser}
       />
 
       {/* Instagram-style Photo Change Action Sheet / Bottom Sheet */}

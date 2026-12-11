@@ -28,6 +28,7 @@ interface FullScreenVideoViewerProps {
   onSelectSound?: (soundTitle: string) => void;
   onView?: (post: PostItem, durationSec: number) => void;
   onOpenAdAction?: (details: AdActionDetails) => void;
+  onReportOrBlock?: (post: PostItem) => void;
   t: TranslationStrings;
 }
 
@@ -52,6 +53,7 @@ export const FullScreenVideoViewer: React.FC<FullScreenVideoViewerProps> = ({
   onSelectSound,
   onView,
   onOpenAdAction,
+  onReportOrBlock,
   t,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -394,6 +396,7 @@ export const FullScreenVideoViewer: React.FC<FullScreenVideoViewerProps> = ({
                   }}
                   onSelectSound={onSelectSound}
                   onOpenAdAction={onOpenAdAction}
+                  onReportOrBlock={onReportOrBlock}
                 />
               </div>
             ))}

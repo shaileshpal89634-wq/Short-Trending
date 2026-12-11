@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { PostItem, UserProfile, CommentItem, WithdrawalRequest, NotificationItem, RankingCategoryType, RankingItem, MusicTrack, UserStoryGroup, ShortSeries, ShortSeriesEpisode } from './types';
 import { INITIAL_POSTS, INITIAL_COMMENTS_MAP } from './data/sampleVideos';
 import { INITIAL_SHORT_SERIES, INITIAL_SERIES_FEED_POSTS } from './data/sampleSeries';
@@ -33,6 +35,7 @@ import { ApnaMusicModal } from './components/ApnaMusicModal';
 import { RemixStudioModal, RemixLayoutType } from './components/RemixStudioModal';
 import { ShortReelActionModal } from './components/ShortReelActionModal';
 import { CompetitionArenaView } from './components/CompetitionArenaView';
+import { ReportBlockModal } from './components/ReportBlockModal';
 import { Toast, ToastMessage } from './components/Toast';
 import { AdCampaign } from './types/ads';
 import { AdActionModal, AdActionDetails } from './components/AdActionModal';
@@ -43,6 +46,7 @@ import { WalletApiService } from './services/walletApi';
 import { isVideoFile, loadMediaBlobUrl, saveMediaBlob } from './utils/mediaAudioSync';
 import { audioPreviewEngine } from './utils/audioPreview';
 import { enterMobileFullscreen } from './utils/fullscreen';
+import { showBannerAd, hideBannerAd, showInterstitialAd, showRewardedAd } from './services/adMobService';
 import confetti from 'canvas-confetti';
 
 const STORAGE_KEY = 'trending_app_v2';
@@ -178,6 +182,28 @@ export default function App() {
   const [fullScreenPostId, setFullScreenPostId] = useState<string | number | null>(null);
   const [fullScreenSource, setFullScreenSource] = useState<'feed' | 'all'>('feed');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_blocked_users`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.map((u) => String(u).toLowerCase());
+      }
+    } catch {}
+    return [];
+  });
+  const [hiddenPostIds, setHiddenPostIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_hidden_posts`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.map((id) => String(id));
+      }
+    } catch {}
+    return [];
+  });
+  const [reportBlockPost, setReportBlockPost] = useState<PostItem | null>(null);
+  const lastBackPressRef = useRef<number>(0);
   const [rankingsCategory, setRankingsCategory] = useState<RankingCategoryType>('gaana');
   const [draftSoundTitle, setDraftSoundTitle] = useState<string | undefined>(undefined);
   const [draftBackgroundMusic, setDraftBackgroundMusic] = useState<{
@@ -483,6 +509,9 @@ export default function App() {
       read: false,
     };
     setNotifications((prev) => [newNotif, ...prev]);
+    if (Capacitor.isNativePlatform()) {
+      showRewardedAd().catch(() => {});
+    }
   };
 
   const handleAddUsageTime = (additionalSeconds: number) => {
@@ -515,6 +544,208 @@ export default function App() {
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${STORAGE_KEY}_blocked_users`, JSON.stringify(blockedUsers));
+    } catch {}
+  }, [blockedUsers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${STORAGE_KEY}_hidden_posts`, JSON.stringify(hiddenPostIds));
+    } catch {}
+  }, [hiddenPostIds]);
+
+  const handleSubmitReport = async ({
+    post,
+    reason,
+    details,
+    hidePost,
+  }: {
+    post: PostItem;
+    reason: string;
+    details: string;
+    hidePost: boolean;
+  }) => {
+    await WalletApiService.submitModerationReport({
+      targetType: 'VIDEO',
+      targetId: String(post.id),
+      targetHandle: post.user,
+      reason,
+      details,
+      reportedBy: user.username,
+    });
+    if (hidePost) {
+      setHiddenPostIds((prev) => Array.from(new Set([...prev, String(post.id)])));
+      if (fullScreenPostId !== null && String(fullScreenPostId) === String(post.id)) {
+        setFullScreenPostId(null);
+      }
+    }
+    addToast('Report submitted to Short Trending Safety Desk. 🛡️', 'success');
+  };
+
+  const handleBlockUser = async (username: string) => {
+    const clean = username.trim().replace(/^@+/, '').toLowerCase();
+    if (!clean) return;
+    setBlockedUsers((prev) => Array.from(new Set([...prev, clean])));
+    if (
+      fullScreenPostId !== null &&
+      posts.some((p) => String(p.id) === String(fullScreenPostId) && p.user.toLowerCase() === clean)
+    ) {
+      setFullScreenPostId(null);
+    }
+    await WalletApiService.blockUser(user.username, clean);
+    addToast(`Blocked @${clean}. Their videos are now hidden.`, 'info');
+  };
+
+  const handleUnblockUser = async (username: string) => {
+    const clean = username.trim().replace(/^@+/, '').toLowerCase();
+    setBlockedUsers((prev) => prev.filter((u) => u !== clean));
+    await WalletApiService.unblockUser(user.username, clean);
+    addToast(`Unblocked @${clean}.`, 'success');
+  };
+
+  // Native Android Hardware Back Button & Gesture Navigation Handler
+  const backHandlerRef = useRef<() => boolean>(() => false);
+  backHandlerRef.current = () => {
+    // 1. Let nested overlays (SettingsModal, Edit Profile, Photo Sheet) intercept first
+    const overlayEvent = new CustomEvent('shorttrending:close-overlay', { cancelable: true });
+    if (!window.dispatchEvent(overlayEvent)) {
+      return true;
+    }
+    // 2. Close active top-level modals in priority order
+    if (reportBlockPost !== null) {
+      setReportBlockPost(null);
+      return true;
+    }
+    if (bulkSeriesModalOpen) {
+      setBulkSeriesModalOpen(false);
+      setBulkSeriesTargetId(null);
+      return true;
+    }
+    if (activeAdAction !== null) {
+      setActiveAdAction(null);
+      return true;
+    }
+    if (adCampaignModalOpen) {
+      setAdCampaignModalOpen(false);
+      return true;
+    }
+    if (isStoryCreatorOpen) {
+      setIsStoryCreatorOpen(false);
+      return true;
+    }
+    if (isStoryViewerOpen) {
+      setIsStoryViewerOpen(false);
+      setSelectedStoryGroupIndex(null);
+      return true;
+    }
+    if (remixStudioOpen) {
+      setRemixStudioOpen(false);
+      setActiveRemixPost(null);
+      return true;
+    }
+    if (shortReelActionModalOpen) {
+      setShortReelActionModalOpen(false);
+      setSelectedShortForReel(null);
+      return true;
+    }
+    if (apnaMusicModalOpen) {
+      setApnaMusicModalOpen(false);
+      return true;
+    }
+    if (musicModalOpen) {
+      setMusicModalOpen(false);
+      return true;
+    }
+    if (googlePlayConsoleModalOpen) {
+      setGooglePlayConsoleModalOpen(false);
+      return true;
+    }
+    if (playStoreOpinionModalOpen) {
+      setPlayStoreOpinionModalOpen(false);
+      return true;
+    }
+    if (playStoreModalOpen) {
+      setPlayStoreModalOpen(false);
+      return true;
+    }
+    if (shareModalPost !== null) {
+      setShareModalPost(null);
+      return true;
+    }
+    if (downloadModalPost !== null) {
+      setDownloadModalPost(null);
+      return true;
+    }
+    if (languageModalOpen) {
+      setLanguageModalOpen(false);
+      return true;
+    }
+    if (authModalOpen) {
+      setAuthModalOpen(false);
+      return true;
+    }
+    if (activeCommentPostId !== null) {
+      setActiveCommentPostId(null);
+      return true;
+    }
+    if (editorModalOpen) {
+      setEditorModalOpen(false);
+      return true;
+    }
+    // 3. Exit Full-Screen Video Viewer
+    if (fullScreenPostId !== null) {
+      setFullScreenPostId(null);
+      return true;
+    }
+    // 4. Return to Home tab from secondary tabs
+    if (activeNav !== 'home') {
+      audioPreviewEngine.stop();
+      setActiveNav('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    // 5. Already on Home: double-tap Back within 2s to exit Android app
+    const now = Date.now();
+    if (now - lastBackPressRef.current < 2000) {
+      CapacitorApp.exitApp().catch(() => {});
+      return true;
+    }
+    lastBackPressRef.current = now;
+    addToast('Press Back again to exit Short Trending', 'info');
+    return true;
+  };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+    CapacitorApp.addListener('backButton', () => {
+      backHandlerRef.current();
+    }).then((handle) => {
+      listenerHandle = handle;
+    });
+    return () => {
+      if (listenerHandle) {
+        listenerHandle.remove().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Manage native Android AdMob banner visibility cleanly outside fullscreen/upload views
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const shouldShowBanner =
+      fullScreenPostId === null &&
+      !isStoryViewerOpen &&
+      activeNav !== 'upload';
+    if (shouldShowBanner) {
+      showBannerAd().catch(() => {});
+    } else {
+      hideBannerAd().catch(() => {});
+    }
+  }, [fullScreenPostId, isStoryViewerOpen, activeNav]);
 
   const handleChangeLanguage = (newCode: string) => {
     setCurrentLang(newCode);
@@ -1096,8 +1327,19 @@ export default function App() {
     { id: 'Following', label: '👤 ' + t.following },
   ];
 
-  // Filtered feed for Home (Distinct separation, powered by recommendation algorithm)
-  const candidatePosts = feedCategory === 'For You' && recommendedPosts.length > 0 ? recommendedPosts : posts;
+  // Filtered feed for Home (excludes blocked creators & hidden reports)
+  const visiblePosts = posts.filter(
+    (p) =>
+      !blockedUsers.includes((p.user || '').toLowerCase()) &&
+      !hiddenPostIds.includes(String(p.id))
+  );
+  const candidateBase =
+    feedCategory === 'For You' && recommendedPosts.length > 0 ? recommendedPosts : visiblePosts;
+  const candidatePosts = candidateBase.filter(
+    (p) =>
+      !blockedUsers.includes((p.user || '').toLowerCase()) &&
+      !hiddenPostIds.includes(String(p.id))
+  );
   const feedPosts = candidatePosts.filter((p) => {
     if (feedCategory === 'For You') return true;
     if (feedCategory === 'Following') return p.isFollowing;
@@ -1308,6 +1550,7 @@ export default function App() {
                 setFullScreenSource('feed');
                 setFullScreenPostId(post.id);
               }}
+              onReportOrBlock={(post) => setReportBlockPost(post)}
               t={t}
             />
           )}
@@ -1362,7 +1605,7 @@ export default function App() {
           {/* SEARCH / EXPLORE */}
           {activeNav === 'search' && (
             <SearchView
-              posts={posts}
+              posts={visiblePosts}
               onSelectPost={(post) => {
                 const foundIdx = posts.findIndex((p) => p.id === post.id);
                 if (foundIdx !== -1) setActivePostIndex(foundIdx);
@@ -1452,9 +1695,6 @@ export default function App() {
               onUpdateProfile={(updated) => setUser((prev) => ({ ...prev, ...updated }))}
               onOpenRewards={() => setActiveNav('rewards')}
               onOpenCompetitions={() => setActiveNav('competitions')}
-              onOpenAppDownload={() => setPlayStoreModalOpen(true)}
-              onOpenPlayStoreOpinion={() => setPlayStoreOpinionModalOpen(true)}
-              onOpenPlayConsole={() => setGooglePlayConsoleModalOpen(true)}
               onOpenAuth={() => setAuthModalOpen(true)}
               onOpenStoryCreator={handleOpenStoryCreator}
               onOpenStoryViewer={(groupIdx) => {
@@ -1478,6 +1718,8 @@ export default function App() {
               }}
               onOpenApnaMusicStudio={(tab) => handleOpenApnaMusic(tab || 'library')}
               onSelectMusicTrackForReel={(track) => handleSelectMusicTrack(track)}
+              blockedUsers={blockedUsers}
+              onUnblockUser={handleUnblockUser}
             />
           )}
 
@@ -1516,7 +1758,7 @@ export default function App() {
         {/* TikTok / Vigo Video Full-Screen Player Overlay */}
         <FullScreenVideoViewer
           isOpen={fullScreenPostId !== null}
-          posts={fullScreenSource === 'feed' ? feedPostsWithAds : posts}
+          posts={fullScreenSource === 'feed' ? feedPostsWithAds : visiblePosts}
           initialPostId={fullScreenPostId}
           categoriesList={categoriesList}
           feedCategory={feedCategory}
@@ -1524,7 +1766,12 @@ export default function App() {
             setFeedCategory(cat);
             setFullScreenSource('feed');
           }}
-          onClose={() => setFullScreenPostId(null)}
+          onClose={() => {
+            setFullScreenPostId(null);
+            if (Capacitor.isNativePlatform()) {
+              showInterstitialAd().catch(() => {});
+            }
+          }}
           onOpenSearch={() => {
             setFullScreenPostId(null);
             setActiveNav('search');
@@ -1555,6 +1802,7 @@ export default function App() {
           }}
           onView={handleViewPost}
           onOpenAdAction={handleOpenAdAction}
+          onReportOrBlock={(post) => setReportBlockPost(post)}
           t={t}
         />
 
@@ -1814,6 +2062,22 @@ export default function App() {
           onSeriesCreated={handleSeriesCreated}
           onEpisodesAppended={handleEpisodesAppended}
           onToast={addToast}
+        />
+
+        {/* 🛡️ In-App Report, Block & Content Moderation Modal */}
+        <ReportBlockModal
+          isOpen={reportBlockPost !== null}
+          post={reportBlockPost}
+          currentUsername={user.username}
+          isBlocked={
+            reportBlockPost
+              ? blockedUsers.includes((reportBlockPost.user || '').toLowerCase())
+              : false
+          }
+          onClose={() => setReportBlockPost(null)}
+          onSubmitReport={handleSubmitReport}
+          onBlockUser={handleBlockUser}
+          onUnblockUser={handleUnblockUser}
         />
 
         {/* Dynamic Animated Toasts */}

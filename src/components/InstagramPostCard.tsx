@@ -17,6 +17,8 @@ import {
   ExternalLink,
   Sliders,
   Maximize2,
+  Flag,
+  ShieldBan,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AdActionDetails } from './AdActionModal';
@@ -37,6 +39,7 @@ interface InstagramPostCardProps {
   onToast: (msg: string, type?: 'success' | 'error' | 'info' | 'coin') => void;
   onOpenAdAction?: (details: AdActionDetails) => void;
   onOpenFullScreen?: (post: PostItem) => void;
+  onReportOrBlock?: (post: PostItem) => void;
 }
 
 export const InstagramPostCard: React.FC<InstagramPostCardProps> = ({
@@ -52,6 +55,7 @@ export const InstagramPostCard: React.FC<InstagramPostCardProps> = ({
   onToast,
   onOpenAdAction,
   onOpenFullScreen,
+  onReportOrBlock,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -286,6 +290,32 @@ export const InstagramPostCard: React.FC<InstagramPostCardProps> = ({
               >
                 Copy Link
               </button>
+              {onReportOrBlock && (
+                <>
+                  <button
+                    onClick={() => {
+                      onReportOrBlock(post);
+                      setShowMoreMenu(false);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-900/40 text-amber-300 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Flag className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Report Video</span>
+                  </button>
+                  {post.user.toLowerCase() !== currentUser.username.toLowerCase() && (
+                    <button
+                      onClick={() => {
+                        onReportOrBlock(post);
+                        setShowMoreMenu(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-900/40 text-rose-300 flex items-center gap-2 cursor-pointer"
+                    >
+                      <ShieldBan className="w-3.5 h-3.5 text-rose-400" />
+                      <span>Block @{post.user}</span>
+                    </button>
+                  )}
+                </>
+              )}
               <button
                 onClick={() => {
                   setShowMoreMenu(false);
